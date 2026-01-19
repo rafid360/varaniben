@@ -1,0 +1,339 @@
+================================================================================
+                     VARANIBEN API DOCUMENTATION
+                     For Web Developers Integration
+================================================================================
+
+Base URL: http://103.71.47.67
+
+================================================================================
+                           AUTHENTICATION
+================================================================================
+
+Currently using Firebase Authentication (Phone/OTP).
+For API calls that require user context, pass Firebase UID as userId in request body.
+
+================================================================================
+                         LOCATION ENDPOINTS
+================================================================================
+
+Bangladesh location data: 8 Divisions, 64 Districts, 491 Upazilas
+Data available in both English and Bengali (bn_name)
+
+------------------------------------------------------------------------------
+GET /api/locations/divisions
+------------------------------------------------------------------------------
+Get all divisions (বিভাগ)
+
+Response:
+[
+  { "id": "1", "name": "Chattagram", "bn_name": "চট্টগ্রাম" },
+  { "id": "6", "name": "Dhaka", "bn_name": "ঢাকা" },
+  ...
+]
+
+------------------------------------------------------------------------------
+GET /api/locations/districts/:divisionId
+------------------------------------------------------------------------------
+Get districts by division ID (জেলা)
+
+Example: GET /api/locations/districts/6  (Dhaka Division)
+
+Response:
+[
+  { "id": "47", "division_id": "6", "name": "Dhaka", "bn_name": "ঢাকা", "lat": "23.7115253", "lon": "90.4111451" },
+  { "id": "41", "division_id": "6", "name": "Gazipur", "bn_name": "গাজীপুর", "lat": "24.0022858", "lon": "90.4264283" },
+  ...
+]
+
+------------------------------------------------------------------------------
+GET /api/locations/districts
+------------------------------------------------------------------------------
+Get all 64 districts
+
+------------------------------------------------------------------------------
+GET /api/locations/upazilas/:districtId
+------------------------------------------------------------------------------
+Get upazilas by district ID (উপজেলা)
+
+Example: GET /api/locations/upazilas/47  (Dhaka District)
+
+Response:
+[
+  { "id": "365", "district_id": "47", "name": "Savar", "bn_name": "সাভার" },
+  { "id": "366", "district_id": "47", "name": "Dhamrai", "bn_name": "ধামরাই" },
+  ...
+]
+
+------------------------------------------------------------------------------
+GET /api/locations/upazilas
+------------------------------------------------------------------------------
+Get all 491 upazilas
+
+------------------------------------------------------------------------------
+GET /api/locations/full/:upazilaId
+------------------------------------------------------------------------------
+Get full location hierarchy by upazila ID
+
+Example: GET /api/locations/full/365
+
+Response:
+{
+  "division": { "id": "6", "name": "Dhaka", "bn_name": "ঢাকা" },
+  "district": { "id": "47", "name": "Dhaka", "bn_name": "ঢাকা" },
+  "upazila": { "id": "365", "name": "Savar", "bn_name": "সাভার" }
+}
+
+------------------------------------------------------------------------------
+GET /api/locations/search?q=<query>
+------------------------------------------------------------------------------
+Search locations across divisions, districts, and upazilas
+
+Example: GET /api/locations/search?q=dhaka
+Example: GET /api/locations/search?q=সাভার
+
+Response:
+[
+  { "type": "division", "id": "6", "name": "Dhaka", "bn_name": "ঢাকা" },
+  { "type": "district", "id": "47", "name": "Dhaka", "bn_name": "ঢাকা", "division_id": "6" },
+  ...
+]
+
+
+================================================================================
+                            ADS ENDPOINTS
+================================================================================
+
+------------------------------------------------------------------------------
+GET /api/ads?page=1&limit=20
+------------------------------------------------------------------------------
+Get all active ads (paginated)
+
+Response:
+{
+  "ads": [...],
+  "page": 1,
+  "totalPages": 5,
+  "total": 100
+}
+
+------------------------------------------------------------------------------
+GET /api/ads/:id
+------------------------------------------------------------------------------
+Get single ad by ID
+
+------------------------------------------------------------------------------
+GET /api/ads/user/:userId
+------------------------------------------------------------------------------
+Get all ads by a specific user (Firebase UID)
+
+------------------------------------------------------------------------------
+POST /api/ads
+------------------------------------------------------------------------------
+Create new ad
+
+Request Body:
+{
+  "userId": "firebase_uid_here",
+  "userPhone": "+8801712345678",
+  "title": "2 Bedroom Apartment for Rent",
+  "description": "Beautiful apartment with balcony...",
+  "price": 15000,
+  "location": {
+    "area": "Mirpur-10",
+    "district": "Dhaka",
+    "division": "Dhaka"
+  },
+  "propertyType": "apartment",  // house, apartment, room, shop, office, land, other
+  "bedrooms": 2,
+  "bathrooms": 1,
+  "size": 850,
+  "images": [
+    "http://103.71.47.67/uploads/abc123.webp",
+    "http://103.71.47.67/uploads/def456.webp"
+  ]
+}
+
+------------------------------------------------------------------------------
+PUT /api/ads/:id
+------------------------------------------------------------------------------
+Update ad
+
+------------------------------------------------------------------------------
+DELETE /api/ads/:id
+------------------------------------------------------------------------------
+Delete ad
+
+------------------------------------------------------------------------------
+GET /api/ads/search/:query
+------------------------------------------------------------------------------
+Search ads by title, description, or location
+
+
+================================================================================
+                          IMAGE UPLOAD ENDPOINTS
+================================================================================
+
+------------------------------------------------------------------------------
+POST /api/upload/single
+------------------------------------------------------------------------------
+Upload single image
+
+Request: multipart/form-data
+Field name: "image"
+Max size: 10MB
+Allowed types: JPEG, PNG, WebP
+
+Response:
+{
+  "success": true,
+  "url": "http://103.71.47.67/uploads/abc123.webp",
+  "filename": "abc123.webp"
+}
+
+------------------------------------------------------------------------------
+POST /api/upload/multiple
+------------------------------------------------------------------------------
+Upload multiple images (max 5)
+
+Request: multipart/form-data
+Field name: "images"
+
+Response:
+{
+  "success": true,
+  "images": [
+    { "url": "http://103.71.47.67/uploads/abc123.webp", "filename": "abc123.webp" },
+    { "url": "http://103.71.47.67/uploads/def456.webp", "filename": "def456.webp" }
+  ]
+}
+
+------------------------------------------------------------------------------
+DELETE /api/upload/:filename
+------------------------------------------------------------------------------
+Delete uploaded image
+
+
+================================================================================
+                     JAVASCRIPT INTEGRATION EXAMPLES
+================================================================================
+
+// Fetch divisions
+const divisions = await fetch('http://103.71.47.67/api/locations/divisions')
+  .then(res => res.json());
+
+// Fetch districts for a division
+const districts = await fetch('http://103.71.47.67/api/locations/districts/6')
+  .then(res => res.json());
+
+// Upload image
+const formData = new FormData();
+formData.append('image', fileInput.files[0]);
+
+const uploadResult = await fetch('http://103.71.47.67/api/upload/single', {
+  method: 'POST',
+  body: formData
+}).then(res => res.json());
+
+const imageUrl = uploadResult.url;
+
+// Create ad
+const newAd = await fetch('http://103.71.47.67/api/ads', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    userId: 'firebase_uid',
+    userPhone: '+8801712345678',
+    title: 'Apartment for Rent',
+    price: 15000,
+    location: { area: 'Mirpur', district: 'Dhaka', division: 'Dhaka' },
+    propertyType: 'apartment',
+    images: [imageUrl]
+  })
+}).then(res => res.json());
+
+
+================================================================================
+                           REACT EXAMPLE
+================================================================================
+
+// Location Selector Component
+function LocationSelector({ onSelect }) {
+  const [divisions, setDivisions] = useState([]);
+  const [districts, setDistricts] = useState([]);
+  const [upazilas, setUpazilas] = useState([]);
+  const [selected, setSelected] = useState({ division: '', district: '', upazila: '' });
+
+  useEffect(() => {
+    fetch('http://103.71.47.67/api/locations/divisions')
+      .then(res => res.json())
+      .then(setDivisions);
+  }, []);
+
+  const handleDivisionChange = (divisionId) => {
+    setSelected({ division: divisionId, district: '', upazila: '' });
+    fetch(`http://103.71.47.67/api/locations/districts/${divisionId}`)
+      .then(res => res.json())
+      .then(setDistricts);
+  };
+
+  const handleDistrictChange = (districtId) => {
+    setSelected(prev => ({ ...prev, district: districtId, upazila: '' }));
+    fetch(`http://103.71.47.67/api/locations/upazilas/${districtId}`)
+      .then(res => res.json())
+      .then(setUpazilas);
+  };
+
+  return (
+    <div>
+      <select onChange={e => handleDivisionChange(e.target.value)}>
+        <option value="">Select Division</option>
+        {divisions.map(d => (
+          <option key={d.id} value={d.id}>{d.bn_name} ({d.name})</option>
+        ))}
+      </select>
+
+      <select onChange={e => handleDistrictChange(e.target.value)}>
+        <option value="">Select District</option>
+        {districts.map(d => (
+          <option key={d.id} value={d.id}>{d.bn_name} ({d.name})</option>
+        ))}
+      </select>
+
+      <select onChange={e => onSelect(e.target.value)}>
+        <option value="">Select Upazila</option>
+        {upazilas.map(u => (
+          <option key={u.id} value={u.id}>{u.bn_name} ({u.name})</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+
+================================================================================
+                              NOTES
+================================================================================
+
+1. All images are automatically:
+   - Compressed to WebP format
+   - Resized to max 1200x1200 (maintaining aspect ratio)
+   - Quality set to 80%
+
+2. Location data source: https://github.com/nuhil/bangladesh-geocode
+   - 8 Divisions (বিভাগ)
+   - 64 Districts (জেলা)
+   - 491 Upazilas (উপজেলা)
+
+3. Both English and Bengali names available (name, bn_name)
+
+4. For CORS issues, the API allows all origins
+
+================================================================================
+                          CONTACT / SUPPORT
+================================================================================
+
+API Server: http://103.71.47.67
+Database: MongoDB Atlas
+Image Storage: VPS Local Storage
+
+================================================================================
